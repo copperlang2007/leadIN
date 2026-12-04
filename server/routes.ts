@@ -505,32 +505,39 @@ const savedSearchCriteriaSchema = z.object({
 
 export async function registerRoutes(
   httpServer: Server,
-  app: Express
+  app: Express,
+  options: { serverless?: boolean } = {},
 ): Promise<Server> {
   await setupAuth(app);
 
-  // Set up WebSocket server
-  setupWebSocket(httpServer);
+  const serverless = options.serverless === true;
 
-  // Start the daily content generation cron
-  startContentEngine();
+  // Do not expose outbound consumer contact actions from short-lived serverless
+  // instances. A durable worker and an explicit contact authorization gate are
+  // required before these actions can be enabled.
+  if (serverless) {
+    app.all(["/api/dialer/call", "/api/sms/send"], (_req, res) => {
+      res.status(503).json({ message: "Consumer contact is disabled in this runtime" });
+    });
+  }
 
-  // Phase 4 – signal enrichment cron jobs
-  startSeoSignalCron();
-  startCmsSignalCron();
-  startDncRecheckCron();
-  startEmailDigestCron();
-  startNiprRenewalCron();
-  // Wave 7 (T3) — daily reset of smart-match monthly cycles.
-  startSmartMatchCycleCron();
-  // Drop webhook_idempotency rows older than 7d. Sits at 04:00 after
-  // the rest so log lines don't interleave with data-retention sweeps.
-  startIdempotencyPruneCron();
-  // Load any persisted calibrated weights, then schedule weekly recalibration.
-  loadPersistedCalibration().catch(err => logError("[mediscore] load-at-boot error:", err));
-  startMediscoreCalibrationCron();
-  // M6 — hourly re-list of aging unsold inventory at a decaying price.
-  startSecondLookCron();
+  // WebSockets and scheduled jobs require a persistent process. Vercel invokes
+  // serverless handlers per request, so only start them in the long-running app.
+  if (!serverless) {
+    setupWebSocket(httpServer);
+
+    startContentEngine();
+    startSeoSignalCron();
+    startCmsSignalCron();
+    startDncRecheckCron();
+    startEmailDigestCron();
+    startNiprRenewalCron();
+    startSmartMatchCycleCron();
+    startIdempotencyPruneCron();
+    loadPersistedCalibration().catch(err => logError("[mediscore] load-at-boot error:", err));
+    startMediscoreCalibrationCron();
+    startSecondLookCron();
+  }
 
   // ──────────────────────────────────────────────────────
   // Stripe Webhook (raw body required – register BEFORE json middleware in index.ts)
