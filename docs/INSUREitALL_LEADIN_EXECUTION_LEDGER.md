@@ -7,36 +7,36 @@
 
 ## Recovered checkpoint
 
-- Temporary checkout passed TypeScript, lint, production build, and predeploy checks.
-- Recovered test run: 980 passed, 77 skipped; PostgreSQL integration tests were skipped.
-- The dependency repair pins `vitest` and `@vitest/coverage-v8` to `4.1.7` with a matching lockfile, resolving the main-branch npm peer conflict that blocked Vercel production builds.
+- The prior temporary checkout passed TypeScript, lint, production build, and predeploy checks.
+- Recovered baseline test run: 980 passed, 77 skipped; PostgreSQL integration tests were skipped.
+- The dependency repair aligns `vitest` and `@vitest/coverage-v8` at `4.1.7` with a matching lockfile, resolving the install conflict that blocked the original Vercel build.
 
 ## New implementation and verification
 
-- Added a Vercel Node Function catch-all that loads the Express application after its asynchronous startup is ready.
-- Serverless route registration skips WebSockets and scheduled jobs, which require a persistent process. Serverless call and SMS send endpoints return 503.
-- Added a separate ESM server bundle for Vercel while retaining the existing CommonJS bundle for the long-running server. This avoids Node ESM loading failures for the `jose` dependency.
-- Local `npm run check`, `npm run lint`, and `npm run build` passed on the temporary checkout with the new runtime.
-- Latest full local test run: 979 passed, 77 skipped, 1 failed. The failure is `server/storage.routing.test.ts` timing out while acquiring a PostgreSQL advisory lock because no local PostgreSQL server is installed or running. The CI workflow is the path to repeat this with its Postgres service.
-- Vercel preview builds completed READY. Runtime probing first found ESM import failures, which led to the separate ESM bundle. The latest probe then returned 503 because the preview lacked seven production-required variables.
-- Added branch-scoped preview-only dummy credentials and a loopback-only database URL so the production database and live payment credentials are not used by preview. A new preview deployment and runtime probe are pending.
+- Added a Vercel Node Function catch-all and explicit nested functions for `/api/sms/send` and `/api/dialer/call`.
+- Added a separate ESM server bundle for Vercel while retaining the CommonJS bundle for the persistent server.
+- Serverless route registration skips WebSockets and scheduled jobs. Call and SMS send routes fail closed with HTTP 503.
+- Vercel preview build for commit `84768702942366147f1875d170577cf3b5d7afb5` completed successfully. Its TypeScript check reported no generated-bundle import errors after switching those imports to dynamic module variables.
+- Preview probes to both nested endpoints returned JSON HTTP 503 with `Consumer contact is disabled in this runtime`. An unknown API path returned Express HTTP 404. These verify function routing and fail-closed contact behavior only.
+- Branch-scoped preview variables use dummy auth/payment credentials and a loopback database URL. Production database and live payment credentials are not used by preview.
+- Latest full local test run: 979 passed, 77 skipped, 1 failed. The failure is `server/storage.routing.test.ts` timing out while acquiring a PostgreSQL advisory lock; no local PostgreSQL server is installed or running.
+- Local `npm run check`, `npm run lint`, and `npm run build` passed on the temporary checkout before the two simple Vercel route wrappers were added. Vercel's build TypeScript phase and production build passed afterward.
+- GitHub Actions still exits before returning job steps or downloadable logs; its cause is unverified.
 
 ## Production and integration blockers
 
-- Main production Vercel deployment remains ERROR from the original Vitest 5.0.2 / coverage 4.1.7 peer conflict. The branch preview is not a production deployment.
-- The current branch CI run exits within seconds, with no job steps returned and its log download unavailable. Its cause is unverified.
-- The `leadin-prod` Neon project is HIPAA-enabled with an archived default branch of 38,649,856 bytes and a suspended, idle endpoint. No SQL was run and no production records were read. Starting compute may incur paid usage on the existing Scale plan; production DB wake-up is held for cost authorization.
-- Existing reference entitlement code is scoped to `lead-connect-pro`; no permanent free Enterprise entitlement for INSUREitALL and the founder has been verified.
-- The repository has no GoHighLevel/LeadConnector adapter or connection settings. Existing CRM support does not prove GHL connectivity.
-- Lead recovery workflow, persisted outcomes, attribution, and ROI proof remain unverified.
-- No consumer-facing call, SMS, or email action is authorized for this implementation. Serverless call/SMS sends are explicitly disabled.
+- Production Vercel remains unchanged and was previously ERROR from the main-branch Vitest/coverage peer conflict. The preview is not a production deployment.
+- The HIPAA-enabled `leadin-prod` Neon project has an archived default branch (38,649,856 bytes) and suspended idle endpoint. No SQL was run and no production records were read. Waking compute may incur paid usage on the existing Scale plan; database access is paused pending cost authorization.
+- No permanent free Enterprise entitlement for the verified INSUREitALL tenant and founder has been established. Existing reference entitlement code is scoped to `lead-connect-pro`.
+- The repository has no GoHighLevel/LeadConnector adapter or connection settings. Existing generic CRM support does not establish GHL connectivity.
+- Lead recovery, persisted outcomes, attribution, ROI proof, and end-to-end delivery remain unverified.
+- No consumer-facing call, SMS, or email action is authorized. Preview call/SMS routes explicitly return 503.
 
 ## Acceptance criteria still open
 
-1. Verify the isolated Vercel API function and contact-action block in preview using only non-production paths.
-2. Restore database availability after approval for paid compute, then verify schema, migrations, tenant isolation, and production connectivity.
-3. Implement and regression-test permanent free Enterprise access for the verified INSUREitALL tenant and founder; verify external customers still need Stripe billing.
-4. Implement and test lead recovery with persisted outcomes and attribution, then connect GoHighLevel using authorized credentials and non-consumer test data.
-5. Complete security, live integration, and end-to-end gates; deploy only after they pass; independently verify every production acceptance criterion.
+1. Restore database availability after approval for paid compute; verify schema, migrations, tenant isolation, and production connectivity.
+2. Implement and regression-test permanent free Enterprise access for the verified INSUREitALL tenant and founder; verify external customers still require Stripe billing.
+3. Implement and test lead recovery with persisted outcomes and attribution, then connect GoHighLevel using authorized credentials and synthetic/non-consumer test data.
+4. Complete security, live integration, and end-to-end gates; deploy only after they pass; independently verify production acceptance criteria.
 
-Keep PR #167 draft and keep production deployment unchanged until those gates are complete.
+Keep PR #167 draft and production unchanged until those gates are complete.
