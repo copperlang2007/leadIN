@@ -1,9 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "buildCommand": "npx vite build",
+  "buildCommand": "npm run build",
   "outputDirectory": "dist/public",
   "rewrites": [
-    { "source": "/((?!api$|api/|ws$|ws/).*)", "destination": "/index.html" }
+    {
+      "source": "/((?!api$|api/|ws$|ws/).*)",
+      "destination": "/index.html"
+    }
   ]
 }
