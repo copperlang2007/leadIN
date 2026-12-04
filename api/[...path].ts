@@ -1,7 +1,8 @@
 // The server bundle is built as ESM so ESM-only dependencies remain loadable.
 export default async function handler(req: any, res: any): Promise<void> {
   try {
-    const { app, appReady } = await import("../dist/vercel.js");
+    const bundleModule = "../dist/vercel.js";
+    const { app, appReady } = await import(bundleModule);
     await appReady;
     app(req, res);
   } catch (error) {
