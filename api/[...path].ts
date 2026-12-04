@@ -1,7 +1,7 @@
 // Vercel's native ESM loader does not resolve the repository's extensionless
 // TypeScript imports. The deployment build produces this CommonJS bundle first,
 // and the Node Function loads it using Node's CJS interoperability.
-import serverBundle from "../dist/index.cjs";
+import serverBundle from "../dist/vercel.js";
 
 const { app, appReady } = serverBundle as {
   app: (req: any, res: any) => unknown;
