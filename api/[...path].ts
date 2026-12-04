@@ -1,18 +1,14 @@
-// Vercel's native ESM loader does not resolve the repository's extensionless
-// TypeScript imports. The deployment build produces this CommonJS bundle first,
-// and the Node Function loads it using Node's CJS interoperability.
-import serverBundle from "../dist/vercel.js";
-
-const { app, appReady } = serverBundle as {
-  app: (req: any, res: any) => unknown;
-  appReady: Promise<void>;
-};
-
+// The server bundle is built as ESM so ESM-only dependencies remain loadable.
 export default async function handler(req: any, res: any): Promise<void> {
   try {
+    const { app, appReady } = await import("../dist/vercel.js");
     await appReady;
     app(req, res);
-  } catch {
+  } catch (error) {
+    console.error(
+      "[serverless] runtime initialization failed",
+      error instanceof Error ? { name: error.name, message: error.message } : { name: "UnknownError" },
+    );
     if (!res.headersSent) {
       res.status(503).json({ message: "Service unavailable" });
     }
