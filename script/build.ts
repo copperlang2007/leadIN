@@ -59,6 +59,22 @@ async function buildAll() {
     external: externals,
     logLevel: "info",
   });
+
+  // Vercel Functions run as native ESM. Keep all package imports external so
+  // ESM-only dependencies (for example jose) remain loadable at runtime.
+  await esbuild({
+    entryPoints: ["server/index.ts"],
+    platform: "node",
+    bundle: true,
+    format: "esm",
+    outfile: "dist/vercel.js",
+    define: {
+      "process.env.NODE_ENV": '"production"',
+    },
+    minify: true,
+    external: allDeps,
+    logLevel: "info",
+  });
 }
 
 buildAll().catch((err) => {
