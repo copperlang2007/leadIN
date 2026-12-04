@@ -2,7 +2,8 @@
 // Serverless mode keeps outbound consumer contact disabled (503).
 export default async function handler(req: any, res: any): Promise<void> {
   try {
-    const { app, appReady } = await import("../../dist/vercel.js");
+    const bundleModule = "../../dist/vercel.js";
+    const { app, appReady } = await import(bundleModule);
     await appReady;
     app(req, res);
   } catch (error) {
