@@ -1,4 +1,4 @@
-import { app, appReady } from "../server/index";
+import { app, appReady } from "../server/index.js";
 
 export default async function handler(req: any, res: any): Promise<void> {
   try {
