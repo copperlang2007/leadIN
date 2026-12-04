@@ -16,8 +16,8 @@ import { safeError } from "./lib/safeError";
 export { createShutdownHandler } from "./shutdown";
 export type { ShutdownDeps } from "./shutdown";
 
-const app = express();
-const httpServer = createServer(app);
+export const app = express();
+export const httpServer = createServer(app);
 
 // Request-ID middleware: every request gets a short id we can grep across
 // logs. Honors an inbound X-Request-Id header so a frontend trace can
@@ -204,7 +204,7 @@ function installShutdownHandlers(): void {
   process.on("SIGINT", () => { void handler(); });
 }
 
-(async () => {
+export const appReady = (async () => {
   // Prod-env validator runs FIRST, before anything else can read a
   // misconfigured secret. In production we hard-fail on any missing
   // required var so the orchestrator restarts us with config instead
@@ -225,7 +225,7 @@ function installShutdownHandlers(): void {
   // registration or vite setup is reported. No-op when SENTRY_DSN is unset.
   await initSentry();
 
-  await registerRoutes(httpServer, app);
+  await registerRoutes(httpServer, app, { serverless: Boolean(process.env.VERCEL) });
 
   app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
@@ -259,21 +259,23 @@ function installShutdownHandlers(): void {
   // importantly only setup vite in development and after
   // setting up all the other routes so the catch-all route
   // doesn't interfere with the other routes
-  if (process.env.NODE_ENV === "production") {
-    serveStatic(app);
-  } else {
-    const { setupVite } = await import("./vite");
-    await setupVite(httpServer, app);
-  }
+  if (!process.env.VERCEL) {
+    if (process.env.NODE_ENV === "production") {
+      serveStatic(app);
+    } else {
+      const { setupVite } = await import("./vite");
+      await setupVite(httpServer, app);
+    }
 
-  installShutdownHandlers();
+    installShutdownHandlers();
+  }
 
   // ALWAYS serve the app on the port specified in the environment variable PORT
   // Other ports are firewalled. Default to 5000 if not specified.
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || "5000", 10);
-  httpServer.listen(
+  if (!process.env.VERCEL) httpServer.listen(
     {
       port,
       host: "0.0.0.0",
