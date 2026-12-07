@@ -1,11 +1,19 @@
 import "dotenv/config";
 import { Pool } from "pg";
+import { INTERNAL_REFERENCE_ORG_SLUG, INSUREITALL_REFERENCE_ORG_SLUG } from "../server/enterprisePlan.js";
 
 const DATABASE_URL = process.env.DATABASE_URL;
 const OWNER_EMAIL = process.env.ENTERPRISE_REFERENCE_OWNER_EMAIL?.trim().toLowerCase();
+const ORG_SLUG = process.env.ENTERPRISE_REFERENCE_ORG_SLUG?.trim().toLowerCase() || INSUREITALL_REFERENCE_ORG_SLUG;
+const REFERENCE_TENANTS: Record<string, { name: string }> = {
+  [INTERNAL_REFERENCE_ORG_SLUG]: { name: "Lead Connect Pro — Internal Enterprise" },
+  [INSUREITALL_REFERENCE_ORG_SLUG]: { name: "INSUREitALL — Internal Enterprise" },
+};
+const referenceTenant = REFERENCE_TENANTS[ORG_SLUG];
 
 if (!DATABASE_URL) throw new Error("DATABASE_URL is required");
 if (!OWNER_EMAIL) throw new Error("ENTERPRISE_REFERENCE_OWNER_EMAIL is required");
+if (!referenceTenant) throw new Error("ENTERPRISE_REFERENCE_ORG_SLUG must identify an approved first-party tenant");
 
 const pool = new Pool({
   connectionString: DATABASE_URL,
@@ -31,13 +39,14 @@ async function main() {
       `INSERT INTO organizations
         (name, slug, billing_mode, subscription_tier, subscription_status, routing_score_threshold)
        VALUES
-        ('Lead Connect Pro — Internal Enterprise', 'lead-connect-pro', 'subscription', 'enterprise', 'active', 70)
+        ($1, $2, 'subscription', 'enterprise', 'active', 70)
        ON CONFLICT (slug) DO UPDATE SET
          billing_mode = 'subscription',
          subscription_tier = 'enterprise',
          subscription_status = 'active',
          updated_at = NOW()
        RETURNING id`,
+      [referenceTenant.name, ORG_SLUG],
     );
 
     const orgId = org.rows[0].id;
@@ -56,7 +65,7 @@ async function main() {
     console.log(JSON.stringify({
       ok: true,
       orgId,
-      ownerEmail: OWNER_EMAIL,
+      orgSlug: ORG_SLUG,
       plan: "enterprise",
       billingStatus: "active",
       stripeCustomerId: null,
