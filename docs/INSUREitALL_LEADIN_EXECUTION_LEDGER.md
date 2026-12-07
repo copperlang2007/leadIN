@@ -1,42 +1,41 @@
 # INSUREitALL leadIN execution ledger
 
-**Updated:** 2026-12-04  
-**Repository checkpoint:** main `529dece76049635a2115a44555edea362a6c44f5`  
-**Working branch:** `fix/insureitall-leadin-dependency-repair`  
-**Pull request:** [#167](https://github.com/copperlang2007/leadIN/pull/167), draft; not merged.
+**Updated:** 2026-12-07  
+**Main checkpoint:** PR [#167](https://github.com/copperlang2007/leadIN/pull/167) merged as dc12064b3d533e7b294050ebc824a579f45c696a.  
+**Working branch:** fix/insureitall-leadin-dependency-repair; follow-up PR #168 will carry the INSUREitALL entitlement changes.
 
-## Recovered checkpoint
+## Recovered and merged implementation
 
-- The prior temporary checkout passed TypeScript, lint, production build, and predeploy checks.
-- Recovered baseline test run: 980 passed, 77 skipped; PostgreSQL integration tests were skipped.
-- The dependency repair aligns `vitest` and `@vitest/coverage-v8` at `4.1.7` with a matching lockfile, resolving the install conflict that blocked the original Vercel build.
+- PR #167 repaired the Vitest/coverage dependency conflict and added the Vercel serverless runtime, ESM server bundle, explicit nested call/SMS functions, and execution ledger.
+- The production Vercel deployment has not moved to the merged commit. The latest production deployment observed is still ERROR on main commit 529dece76049635a2115a44555edea362a6c44f5.
+- Preview build for code commit 84768702942366147f1875d170577cf3b5d7afb5 completed READY. Unknown API path returned Express 404; nested /api/sms/send and /api/dialer/call returned JSON 503 with the serverless consumer-contact guard. No consumer contact was sent.
+- Preview uses branch-scoped dummy auth/payment settings and a loopback database URL. It does not use production DB or live payment credentials.
 
-## New implementation and verification
+## Neon verification (read-only)
 
-- Added a Vercel Node Function catch-all and explicit nested functions for `/api/sms/send` and `/api/dialer/call`.
-- Added a separate ESM server bundle for Vercel while retaining the CommonJS bundle for the persistent server.
-- Serverless route registration skips WebSockets and scheduled jobs. Call and SMS send routes fail closed with HTTP 503.
-- Vercel preview build for commit `84768702942366147f1875d170577cf3b5d7afb5` completed successfully. Its TypeScript check reported no generated-bundle import errors after switching those imports to dynamic module variables.
-- Preview probes to both nested endpoints returned JSON HTTP 503 with `Consumer contact is disabled in this runtime`. An unknown API path returned Express HTTP 404. These verify function routing and fail-closed contact behavior only.
-- Branch-scoped preview variables use dummy auth/payment credentials and a loopback database URL. Production database and live payment credentials are not used by preview.
-- Latest full local test run: 979 passed, 77 skipped, 1 failed. The failure is `server/storage.routing.test.ts` timing out while acquiring a PostgreSQL advisory lock; no local PostgreSQL server is installed or running.
-- Local `npm run check`, `npm run lint`, and `npm run build` passed on the temporary checkout before the two simple Vercel route wrappers were added. Vercel's build TypeScript phase and production build passed afterward.
-- GitHub Actions still exits before returning job steps or downloadable logs; its cause is unverified.
+- With approval, started the existing read-write endpoint for project leadin-prod, branch main. The branch became ready and the endpoint was suspended again at 2026-12-07 19:12 UTC to contain compute use.
+- No database writes were made. Read-only checks found zero rows in organizations, users, org_members, leads, orders, lead_outcomes, crm_connections, and crm_sync_events.
+- No application user matched the configured project-owner email, and there is no INSUREitALL organization row. Therefore the permanent free tenant and founder entitlement are not currently provisioned.
+- The relevant application tables and billing columns exist. A search of information_schema.tables found no migration-named table; this does not by itself establish schema drift or prove how the schema was applied.
+- The CRM table has access-token and refresh-token text columns without database-level encryption. Do not store GHL credentials there until an at-rest protection design is implemented and tested.
 
-## Production and integration blockers
+## New first-party entitlement code on the follow-up branch
 
-- Production Vercel remains unchanged and was previously ERROR from the main-branch Vitest/coverage peer conflict. The preview is not a production deployment.
-- The HIPAA-enabled `leadin-prod` Neon project has an archived default branch (38,649,856 bytes) and suspended idle endpoint. No SQL was run and no production records were read. Waking compute may incur paid usage on the existing Scale plan; database access is paused pending cost authorization.
-- No permanent free Enterprise entitlement for the verified INSUREitALL tenant and founder has been established. Existing reference entitlement code is scoped to `lead-connect-pro`.
-- The repository has no GoHighLevel/LeadConnector adapter or connection settings. Existing generic CRM support does not establish GHL connectivity.
-- Lead recovery, persisted outcomes, attribution, ROI proof, and end-to-end delivery remain unverified.
-- No consumer-facing call, SMS, or email action is authorized. Preview call/SMS routes explicitly return 503.
+- Added the fixed insureitall slug to the first-party Enterprise allowlist while retaining lead-connect-pro. Arbitrary customer slugs are excluded.
+- Updated the operator-only provisioning script to allow only those two fixed slugs. It requires an existing signed-in owner account, then transactionally assigns active Enterprise, owner membership, and active-org context without a Stripe customer/subscription.
+- Updated the provisioning documentation and added server/enterprisePlan.test.ts.
+- Standalone Node checks against the entitlement helper passed 3/3. The project Vitest suite was not run for this latest change: Lang1 was offline and no GitHub Actions workflow run exists for the branch commit.
+- Vercel preview build for commit 461c5f7fed931899236114ad74aced78dc51e365 completed READY with TypeScript/build checks passing. This does not replace the unit test run.
 
-## Acceptance criteria still open
+## Remaining launch gates
 
-1. Restore database availability after approval for paid compute; verify schema, migrations, tenant isolation, and production connectivity.
-2. Implement and regression-test permanent free Enterprise access for the verified INSUREitALL tenant and founder; verify external customers still require Stripe billing.
-3. Implement and test lead recovery with persisted outcomes and attribution, then connect GoHighLevel using authorized credentials and synthetic/non-consumer test data.
-4. Complete security, live integration, and end-to-end gates; deploy only after they pass; independently verify production acceptance criteria.
+- Run the project Vitest suite and resolve the known server/storage.routing.test.ts PostgreSQL advisory-lock timeout (latest full run: 979 passed, 77 skipped, 1 failed; no local PostgreSQL was installed).
+- Create/sign in to the founder’s Neon Auth account through a working production deployment, then run the operator-only provisioning script against the verified owner email. Current production requires missing secrets/configuration before that can be safely booted.
+- The repository recognizes ghl as a CRM provider, but its adapter is a deterministic test stub. Webhook signatures are still TODO. No GoHighLevel connector/plugin is connected, and no authorized GHL API credentials were available.
+- Implement production GHL integration only after token encryption, consent and non-consumer synthetic tests, and secure credential setup are in place.
+- Lead recovery, persisted outcomes/attribution, compliance/security, live integration, and end-to-end acceptance are not verified.
+- Keep production unchanged until the missing environment configuration, test, identity, CRM security, and acceptance gates pass.
 
-Keep PR #167 draft and production unchanged until those gates are complete.
+## Status
+
+PR #167 is merged. The first-party entitlement changes are on the working branch and require follow-up PR #168. Production functionality is not verified or ready for launch.
