@@ -1,16 +1,17 @@
-# Lead Connect Pro Enterprise Reference Client
+# First-Party Enterprise Reference Tenants
 
 ## Purpose
 
-`copperlang2007/Lead-Connect-Pro` is the first internal reference customer for the Enterprise version of the Lead Recovery Engine.
+This operator-run provisioning flow grants permanent Enterprise access to the explicitly designated first-party organizations:
 
-The commercial product is Stripe-backed for paying customers. The internal reference tenant is intentionally provisioned as an active enterprise subscription **without a Stripe customer or subscription**, so the platform owner can use the product indefinitely without creating a recurring charge to the owner.
+- INSUREitALL uses the slug insureitall.
+- The existing Lead Connect Pro reference tenant uses the slug lead-connect-pro.
 
-This is an explicit first-party entitlement, not a public coupon, discount code, or payment bypass.
+This is a first-party entitlement, not a public coupon, discount code, or client-controlled billing bypass. The script only accepts those fixed organization slugs.
 
 ## Commercial Enterprise Plan
 
-Default list price: **$2,500/month** (`ENTERPRISE_MONTHLY_PRICE_CENTS=250000`).
+Default list price: **$2,500/month** (ENTERPRISE_MONTHLY_PRICE_CENTS=250000).
 
 Enterprise includes:
 
@@ -23,68 +24,46 @@ Enterprise includes:
 - Custom integrations
 - Enterprise onboarding
 
-Stripe remains the billing system for external enterprise customers. The repository already contains the Stripe client and subscription/webhook infrastructure.
+External enterprise customers continue through the standard Stripe checkout and subscription webhook flow.
 
-## Provision the Stripe Enterprise Product
+## Provision INSUREitALL and the founder account
 
-From a machine with the repository checked out and `STRIPE_SECRET_KEY` configured:
+First, the owner must sign in through Neon Auth once so the verified account is upserted into the users table. Then run the operator-only script with the owner's account email in the local environment:
 
-```bash
-ENTERPRISE_MONTHLY_PRICE_CENTS=250000 npx tsx scripts/setup-enterprise-stripe.ts
-```
-
-The script creates a Stripe product and recurring monthly price and prints:
-
-```text
-STRIPE_PRICE_ENTERPRISE=price_...
-```
-
-Store that value in the deployment environment. Never commit the Stripe secret key or generated environment file.
-
-## Provision the First-Party Reference Client
-
-1. Sign in to Lead Connect Pro once so the owner account exists in `users`.
-2. Point `DATABASE_URL` at the production Neon database.
-3. Set the owner email only in the local/deployment environment:
-
-```bash
-export ENTERPRISE_REFERENCE_OWNER_EMAIL="your-owner-email"
-```
-
-4. Run:
-
-```bash
+~~~bash
+export ENTERPRISE_REFERENCE_OWNER_EMAIL="owner@example.com"
 npx tsx scripts/provision-enterprise-reference-client.ts
-```
+~~~
 
-The script creates or updates the unique `lead-connect-pro` organization with:
+The default organization slug is insureitall. The script requires the owner user to exist, creates or updates the organization to active Enterprise, adds the owner membership, and makes it the owner's active organization. It deliberately writes no Stripe customer or subscription ID.
 
-- `subscription_tier = enterprise`
-- `subscription_status = active`
-- owner membership
-- active organization context for the owner
-- no Stripe customer
-- no Stripe subscription
+To provision the pre-existing Lead Connect Pro reference tenant instead:
 
-The existing application billing gate treats an organization with an active subscription status as subscribed, so this internal tenant does not require a payment method.
+~~~bash
+ENTERPRISE_REFERENCE_ORG_SLUG=lead-connect-pro npx tsx scripts/provision-enterprise-reference-client.ts
+~~~
 
-## Important Boundary
+The database operations run in one transaction. The script is not exposed as an HTTP endpoint and never accepts a tenant slug from a web request.
 
-Only the designated internal organization is provisioned this way. External customers must use the normal Stripe checkout and webhook lifecycle. Do not expose the provisioning script as an HTTP endpoint and do not accept an internal-org flag from client input.
+## Stripe product
 
-## Product Positioning
+From a trusted machine with STRIPE_SECRET_KEY configured:
 
-The customer-facing offer is outcome-based:
+~~~bash
+ENTERPRISE_MONTHLY_PRICE_CENTS=250000 npx tsx scripts/setup-enterprise-stripe.ts
+~~~
 
-> **Recover the money already sitting in your lead database.**
+The script creates the commercial Stripe product and recurring price. Store the resulting STRIPE_PRICE_ENTERPRISE in deployment secrets; never commit it or the secret key.
 
-The first commercial product should demonstrate:
+## Lead recovery product evidence
 
-1. Lead inventory audit
-2. Neglected/stale lead detection
+Use the internal reference tenant to validate:
+
+1. Lead inventory and ownership
+2. Neglected or stale lead detection
 3. High-value opportunity ranking
 4. Recommended recovery actions
-5. Automated follow-up
-6. Attribution and recovered-revenue reporting
+5. Consent-controlled follow-up
+6. Persisted outcomes, attribution, and recovered-revenue reporting
 
-The internal reference tenant should be used to produce the evidence, workflows, screenshots, tests, and ROI story required before selling the enterprise tier broadly.
+An internal entitlement does not establish that these capabilities or live integrations are ready. Verify the service and compliance gates before production use.
