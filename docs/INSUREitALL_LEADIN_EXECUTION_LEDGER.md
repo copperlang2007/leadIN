@@ -39,3 +39,11 @@
 ## Status
 
 PR #167 is merged. PR #171 is open as a draft and mergeable, with first-party entitlement changes plus the recovered Neon findings. The latest Vercel status check on its current head succeeded; the full project test suite and production functionality are not verified. Production has not been changed by this checkpoint.
+
+## Latest checkpoint verification (2026-12-07)
+
+- PR #171 is open, draft, and mergeable. Its latest head at the start of this verification was 43527fb85b311cb5e8b72151a360ae11f262e5a7.
+- Vercel deployed that branch head to a READY preview. The root returned HTTP 200. GET requests to /api/sms/send and /api/dialer/call returned HTTP 503 with the configured preview consumer-contact guard; no outbound consumer contact occurred.
+- GitHub reports no workflow runs for the branch. The standalone entitlement checks were 3/3, but the repository Vitest suite was not run. The Vercel status does not establish production runtime correctness.
+- Production configuration was not fully verified. Treat any claim that a required production secret is missing as unverified.
+- This checkpoint changed no production data, did not start a production deployment, and left the Neon endpoint suspended.
