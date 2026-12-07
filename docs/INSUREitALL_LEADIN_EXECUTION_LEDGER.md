@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-07  
 **Main checkpoint:** PR [#167](https://github.com/copperlang2007/leadIN/pull/167) merged as dc12064b3d533e7b294050ebc824a579f45c696a.  
-**Working branch:** fix/insureitall-leadin-dependency-repair; follow-up PR #168 will carry the INSUREitALL entitlement changes.
+**Working branch:** fix/insureitall-leadin-dependency-repair; follow-up PR [#171](https://github.com/copperlang2007/leadIN/pull/171) carries the INSUREitALL entitlement changes and remains open as a draft.
 
 ## Recovered and merged implementation
 
@@ -25,17 +25,17 @@
 - Updated the operator-only provisioning script to allow only those two fixed slugs. It requires an existing signed-in owner account, then transactionally assigns active Enterprise, owner membership, and active-org context without a Stripe customer/subscription.
 - Updated the provisioning documentation and added server/enterprisePlan.test.ts.
 - Standalone Node checks against the entitlement helper passed 3/3. The project Vitest suite was not run for this latest change: Lang1 was offline and no GitHub Actions workflow run exists for the branch commit.
-- Vercel preview build for commit 461c5f7fed931899236114ad74aced78dc51e365 completed READY with TypeScript/build checks passing. This does not replace the unit test run.
+- The latest Vercel check on branch head a03a8be9fbc48dec8dc9a800854e973337a6c30c reports success. This confirms the configured Vercel check, not live application behavior or the project Vitest suite.
 
 ## Remaining launch gates
 
 - Run the project Vitest suite and resolve the known server/storage.routing.test.ts PostgreSQL advisory-lock timeout (latest full run: 979 passed, 77 skipped, 1 failed; no local PostgreSQL was installed).
-- Create/sign in to the founder’s Neon Auth account through a working production deployment, then run the operator-only provisioning script against the verified owner email. Current production requires missing secrets/configuration before that can be safely booted.
-- The repository recognizes ghl as a CRM provider, but its adapter is a deterministic test stub. Webhook signatures are still TODO. No GoHighLevel connector/plugin is connected, and no authorized GHL API credentials were available.
+- Create/sign in to the founder’s Neon Auth account through a working production deployment, then run the operator-only provisioning script against the verified owner email. Production runtime readiness and required-variable completeness were not established in this checkpoint; do not treat the prior claim that required production secrets were missing as verified.
+- The repository recognizes ghl as a CRM provider, but its adapter is a deterministic test stub. Webhook signatures are still TODO. No authorized GHL API credentials were available, and no usable connected GHL API integration was found in available tools.
 - Implement production GHL integration only after token encryption, consent and non-consumer synthetic tests, and secure credential setup are in place.
 - Lead recovery, persisted outcomes/attribution, compliance/security, live integration, and end-to-end acceptance are not verified.
-- Keep production unchanged until the missing environment configuration, test, identity, CRM security, and acceptance gates pass.
+- Keep production unchanged until runtime configuration, tests, identity, CRM security, and acceptance gates are verified.
 
 ## Status
 
-PR #167 is merged. The first-party entitlement changes are on the working branch and require follow-up PR #168. Production functionality is not verified or ready for launch.
+PR #167 is merged. PR #171 is open as a draft and mergeable, with first-party entitlement changes plus the recovered Neon findings. The latest Vercel status check on its current head succeeded; the full project test suite and production functionality are not verified. Production has not been changed by this checkpoint.
