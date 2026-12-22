@@ -47,3 +47,12 @@ PR #167 is merged. PR #171 is open as a draft and mergeable, with first-party en
 - GitHub reports no workflow runs for the branch. The standalone entitlement checks were 3/3, but the repository Vitest suite was not run. The Vercel status does not establish production runtime correctness.
 - Production configuration was not fully verified. Treat any claim that a required production secret is missing as unverified.
 - This checkpoint changed no production data, did not start a production deployment, and left the Neon endpoint suspended.
+
+## Production recheck (2026-12-22)
+
+- The latest production Vercel deployment is READY on main commit 507c84d7cfb65a5ac129433373c035265039076a. The public root returned HTTP 200.
+- GET requests to /api/sms/send and /api/dialer/call returned HTTP 503. Vercel runtime logs confirm the serverless app rejects startup because seven required variables are absent: SESSION_SECRET, APP_URL, STRIPE_WEBHOOK_SECRET, CRM_WEBHOOK_SECRET, STRIPE_PRICE_STARTER, STRIPE_PRICE_GROWTH, and STRIPE_PRICE_SCALE.
+- The same runtime log warns VITE_STACK_PROJECT_ID and VITE_STACK_PUBLISHABLE_CLIENT_KEY are unset. Neon Auth is therefore off and this deployment cannot authenticate users.
+- No production environment values were read or changed. Missing signing secrets, Stripe webhook material, and price IDs must be sourced from their authorized providers. Do not invent or copy dummy preview values.
+- The GitHub workflow query for the current main commit returned no workflow runs. Vercel's successful production build confirms install/build/deployment only, not unit, integration, or end-to-end tests.
+- Production deployment is live but leadIN APIs and authentication are unavailable. No consumer calls or messages were sent during this recheck.
